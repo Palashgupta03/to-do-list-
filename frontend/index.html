@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do App</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>To-Do List</h1>
+
+        <!-- Add Task -->
+        <div class="add-task">
+            <input type="text" id="taskInput" placeholder="Enter task">
+            <select id="statusSelect">
+                <option value="pending">Pending</option>
+                <option value="completed">Completed</option>
+            </select>
+            <button class="add-btn" onclick="addTask()">Add Task</button>
+        </div>
+
+        <h2>Tasks:</h2>
+        <ul id="taskList"></ul>
+    </div>
+    <script>
+        // ➤ Fetch tasks
+        async function loadTasks() {
+            let res = await fetch("/tasks");
+            let data = await res.json();
+
+            let list = document.getElementById("taskList");
+            list.innerHTML = "";
+
+            data.forEach(task => {
+                let li = document.createElement("li");
+                li.className = "task-item";
+
+                let statusClass = task[2] === 'completed' ? 'status-completed' : 'status-pending';
+
+                let actionLabel = task[2] === 'completed' ? 'Mark Pending' : 'Mark Completed';
+                let nextStatus = task[2] === 'completed' ? 'pending' : 'completed';
+
+                li.innerHTML = `
+                    <span class="task-text">${task[1]} <span class="task-status ${statusClass}">(${task[2]})</span></span>
+                    <div class="task-buttons">
+                        <button class="task-btn edit-btn" onclick="toggleStatus(${task[0]}, '${task[1].replace(/'/g, "\\'")}', '${nextStatus}')">${actionLabel}</button>
+                        <button class="task-btn delete-btn" onclick="deleteTask(${task[0]})">Delete</button>
+                    </div>
+                `;
+
+                list.appendChild(li);
+            });
+        }
+
+        // ➤ Add task
+        async function addTask() {
+            let title = document.getElementById("taskInput").value;
+            let status = document.getElementById("statusSelect").value;
+
+            if (!title) return;
+
+            await fetch("/tasks", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ title, status })
+            });
+
+            document.getElementById("taskInput").value = "";
+            loadTasks();
+        }
+
+        // ➤ Delete task
+        async function deleteTask(id) {
+            await fetch(`/tasks/${id}`, {
+                method: "DELETE"
+            });
+
+            loadTasks();
+        }
+
+        // ➤ Toggle status
+        async function toggleStatus(id, title, status) {
+            await fetch(`/tasks/${id}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    title,
+                    status
+                })
+            });
+
+            loadTasks();
+        }
+
+        loadTasks();
+    </script>
+
+</body>
+</html>
